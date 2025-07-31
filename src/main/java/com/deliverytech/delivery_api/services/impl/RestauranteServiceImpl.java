@@ -1,5 +1,6 @@
 package com.deliverytech.delivery_api.services.impl;
 
+import com.deliverytech.delivery_api.dto.PagedResponseDTO;
 import com.deliverytech.delivery_api.dto.RestauranteRequestDTO;
 import com.deliverytech.delivery_api.dto.RestauranteResponseDTO;
 import com.deliverytech.delivery_api.entity.Restaurante;
@@ -9,6 +10,8 @@ import com.deliverytech.delivery_api.repository.RestauranteRepository;
 import com.deliverytech.delivery_api.services.RestauranteService;
 import jakarta.persistence.EntityNotFoundException;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,7 +72,7 @@ public class RestauranteServiceImpl implements RestauranteService {
         Restaurante restauranteAtualizado = restauranteRepository.save(restaurante);
         return modelMapper.map(restauranteAtualizado, RestauranteResponseDTO.class);
     }
-    
+
     @Override
     public RestauranteResponseDTO inativarRestaurante(Long id) {
         Restaurante restaurante = restauranteRepository.findById(id)
@@ -98,14 +101,30 @@ public class RestauranteServiceImpl implements RestauranteService {
                 .map(restaurante -> modelMapper.map(restaurante, RestauranteResponseDTO.class))
                 .collect(Collectors.toList());
     }
-    
+
     @Override
     @Transactional(readOnly = true)
-    public List<RestauranteResponseDTO> listarAtivos() {
-        List<Restaurante> restaurantesAtivos = restauranteRepository.findByAtivoTrue();
-        return restaurantesAtivos.stream()
+    public PagedResponseDTO<RestauranteResponseDTO> listar(String categoria, Pageable pageable) {
+        Page<Restaurante> restaurantePage;
+
+        if (categoria != null && !categoria.trim().isEmpty()) {
+            restaurantePage = restauranteRepository.findByCategoriaIgnoreCaseAndAtivoTrue(categoria, pageable);
+        } else {
+            restaurantePage = restauranteRepository.findByAtivoTrue(pageable);
+        }
+
+        List<RestauranteResponseDTO> dtos = restaurantePage.getContent().stream()
                 .map(restaurante -> modelMapper.map(restaurante, RestauranteResponseDTO.class))
                 .collect(Collectors.toList());
+
+        PagedResponseDTO.PageMetadata pageMetadata = new PagedResponseDTO.PageMetadata(
+                restaurantePage.getNumber(),
+                restaurantePage.getSize(),
+                restaurantePage.getTotalElements(),
+                restaurantePage.getTotalPages()
+        );
+
+        return new PagedResponseDTO<>(dtos, pageMetadata);
     }
 
     @Override
@@ -114,7 +133,7 @@ public class RestauranteServiceImpl implements RestauranteService {
                 .orElseThrow(() -> new EntityNotFoundException("Restaurante não encontrado com ID: " + restauranteId));
         return restaurante.getTaxaEntrega();
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public List<RestauranteResponseDTO> buscarPorTaxaEntrega(BigDecimal taxaEntrega) {
@@ -123,7 +142,7 @@ public class RestauranteServiceImpl implements RestauranteService {
                 .map(restaurante -> modelMapper.map(restaurante, RestauranteResponseDTO.class))
                 .collect(Collectors.toList());
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public List<RestauranteResponseDTO> buscarPorPreco(BigDecimal precoMinimo, BigDecimal precoMaximo) {
