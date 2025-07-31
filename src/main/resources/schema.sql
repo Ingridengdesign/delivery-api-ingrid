@@ -1,8 +1,7 @@
-
 CREATE TABLE clientes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
-    email VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
     telefone VARCHAR(20),
     endereco VARCHAR(255),
     data_cadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -10,7 +9,7 @@ CREATE TABLE clientes (
 );
 
 CREATE TABLE restaurantes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     categoria VARCHAR(50),
     endereco VARCHAR(255),
@@ -21,36 +20,39 @@ CREATE TABLE restaurantes (
 );
 
 CREATE TABLE produtos (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     descricao VARCHAR(255),
     preco DECIMAL(10,2),
     categoria VARCHAR(50),
     disponivel BOOLEAN DEFAULT TRUE,
-    restaurante_id INT,
+    restaurante_id BIGINT,
     FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id)
 );
 
 CREATE TABLE pedidos (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     numero_pedido VARCHAR(20) NOT NULL,
     data_pedido TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     status VARCHAR(20),
-    valor_total DECIMAL(10,2),
     observacoes VARCHAR(255),
-    cliente_id INT,
-    restaurante_id INT,
+    endereco_entrega VARCHAR(255),
+    subtotal DECIMAL(10,2),
+    taxa_entrega DECIMAL(10,2),
+    valor_total DECIMAL(10,2),
+    cliente_id BIGINT,
+    restaurante_id BIGINT,
     FOREIGN KEY (cliente_id) REFERENCES clientes(id),
     FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id)
 );
 
 CREATE TABLE itens_pedido (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     quantidade INT NOT NULL,
     preco_unitario DECIMAL(10,2),
     subtotal DECIMAL(10,2),
-    pedido_id INT,
-    produto_id INT,
+    pedido_id BIGINT,
+    produto_id BIGINT,
     FOREIGN KEY (pedido_id) REFERENCES pedidos(id),
     FOREIGN KEY (produto_id) REFERENCES produtos(id)
 );

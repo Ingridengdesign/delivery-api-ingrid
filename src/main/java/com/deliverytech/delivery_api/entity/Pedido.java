@@ -2,6 +2,7 @@ package com.deliverytech.delivery_api.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.deliverytech.delivery_api.enums.StatusPedido;
 
@@ -27,20 +28,49 @@ public class Pedido {
     @Column(name = "data_pedido")
     private LocalDateTime dataPedido;
 
-    private String status;
-
     @Column(name = "valor_total")
     private BigDecimal valorTotal;
 
     private String observacoes;
 
-    @Column(name = "cliente_id")
-    private Long clienteId;
+    @Column(name = "endereco_entrega")
+    private String enderecoEntrega;
+
+    @Column(name = "taxa_entrega")
+    private BigDecimal taxaEntrega;
+
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
+    private List<ItemPedido> itens;
+
+    @ManyToOne
+    @JoinColumn(name = "cliente_id")
+    private Cliente cliente;
 
     @ManyToOne
     @JoinColumn(name = "restaurante_id")
     private Restaurante restaurante;
 
-    private String itens;
+    @Column(name = "subtotal", nullable = false)
+    private BigDecimal subtotal;
+
+    @Enumerated(EnumType.STRING) // Salva o enum como texto no banco ("PENDENTE", "CONFIRMADO", etc)
+    @Column(name = "status", nullable = false)
+    private StatusPedido status;
+
+    public BigDecimal getSubtotal() {
+    return subtotal;
+    }
+
+    public void setSubtotal(BigDecimal subtotal) {
+        this.subtotal = subtotal;
+    }
+
+    public StatusPedido getStatus() {
+        return status;
+    }
+
+    public void setStatus(StatusPedido status) {
+        this.status = status;
+    }
 
 }

@@ -1,109 +1,73 @@
 package com.deliverytech.delivery_api.controller;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
 
-import com.deliverytech.delivery_api.entity.Produto;
-
+import com.deliverytech.delivery_api.dto.ProdutoRequestDTO;
+import com.deliverytech.delivery_api.dto.ProdutoResponseDTO;
 import com.deliverytech.delivery_api.services.ProdutoService;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.math.BigDecimal;
+import java.net.URI;
+import java.util.List;
 
 @RestController
-@RequestMapping("/produtos")
+@RequestMapping("/api/produtos")
 @CrossOrigin(origins = "*")
 public class ProdutoController {
-    @Autowired
-    private ProdutoService produtoService;
+
+    private final ProdutoService produtoService;
+
+    // 1. Injeção via construtor
+    public ProdutoController(ProdutoService produtoService) {
+        this.produtoService = produtoService;
+    }
 
     @PostMapping
-    public ResponseEntity<?> cadastrar(@Validated @RequestBody Produto produto) {
-        try {
-            Produto produtoSalvo = produtoService.cadastrar(produto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(produtoSalvo);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
+    public ResponseEntity<ProdutoResponseDTO> cadastrar(@Valid @RequestBody ProdutoRequestDTO dto) {
+        ProdutoResponseDTO produtoSalvo = produtoService.cadastrar(dto);
+
+        // 4. Adicionando o header "Location"
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(produtoSalvo.getId())
+                .toUri();
+
+        return ResponseEntity.created(location).body(produtoSalvo);
     }
 
-    // Listar todos os produtos
-    @GetMapping
-    public ResponseEntity<?> listarTodos() {
-        try {
-            return ResponseEntity.ok(produtoService.listarTodos());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
-    }
-    // Buscar produto por ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> buscarPorId(@PathVariable Long id) {
-        try {
-            Produto produto = produtoService.buscarPorId(id);
-            if (produto != null) {
-                return ResponseEntity.ok(produto);
-            } else {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Produto não encontrado");
-            }
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
+    public ResponseEntity<ProdutoResponseDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(produtoService.buscarPorId(id));
     }
-    // Atualizar produto
+
     @PutMapping("/{id}")
-    public ResponseEntity<?> atualizar(@PathVariable Long id, @Validated @RequestBody Produto produto) {
-        try {
-            Produto atualizado = produtoService.atualizar(id, produto);
-            return ResponseEntity.ok(atualizado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
-    }
-    // Excluir produto
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> excluir(@PathVariable Long id) {
-        try {
-            produtoService.excluir(id);
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
-    }
-    //inativar produto
-    @PutMapping("/{id}/inativar")
-    public ResponseEntity<?> inativar(@PathVariable Long id) {
-        try {
-            Produto produtoInativado = produtoService.inativar(id);
-            return ResponseEntity.ok(produtoInativado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
+    public ResponseEntity<ProdutoResponseDTO> atualizar(@PathVariable Long id, @Valid @RequestBody ProdutoRequestDTO dto) {
+        return ResponseEntity.ok(produtoService.atualizar(id, dto));
     }
 
-    // buscar produto por restaurante ID
-    @GetMapping("/restaurante/{restauranteId}")
-    public ResponseEntity<?> buscarPorRestaurante(@PathVariable Long restauranteId) {
-        try {
-            return ResponseEntity.ok(produtoService.buscarPorRestaurante(restauranteId));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
+    @PatchMapping("/{id}/disponibilidade")
+    public ResponseEntity<ProdutoResponseDTO> ativarDesativarProduto(@PathVariable Long id) {
+        ProdutoResponseDTO produtoAtualizado = produtoService.ativarDesativarProduto(id);
+        return ResponseEntity.ok(produtoAtualizado);
     }
 
+    // 3. Endpoint de listagem unificado com filtros opcionais
+    @GetMapping
+    public ResponseEntity<List<ProdutoResponseDTO>> listar(
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) BigDecimal precoMaximo) {
+
+        // A lógica de qual método de serviço chamar pode ficar aqui
+        if (categoria != null) {
+            return ResponseEntity.ok(produtoService.buscarPorCategoria(categoria));
+        }
+        if (precoMaximo != null) {
+            return ResponseEntity.ok(produtoService.buscarPorPrecoMenorOuIgual(precoMaximo));
+        }
+
+        // Se nenhum filtro for passado, retorna todos
+        return ResponseEntity.ok(produtoService.buscarTodosProdutos());
+    }
 }

@@ -1,60 +1,69 @@
 package com.deliverytech.delivery_api.controller;
-import java.util.List;
-import java.util.Optional;
 
-import com.deliverytech.delivery_api.dto.PedidoDTO;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
+import com.deliverytech.delivery_api.dto.ItemPedidoRequestDTO;
+import com.deliverytech.delivery_api.dto.PedidoRequestDTO;
+import com.deliverytech.delivery_api.dto.PedidoResponseDTO;
+import com.deliverytech.delivery_api.dto.UpdateStatusDTO; // Importe o novo DTO
+import com.deliverytech.delivery_api.services.PedidoService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import com.deliverytech.delivery_api.entity.Pedido;
-import com.deliverytech.delivery_api.enums.StatusPedido;
-import com.deliverytech.delivery_api.services.PedidoService;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.util.List;
 
 @RestController
-@RequestMapping("/pedidos")
+@RequestMapping("/api/pedidos")
 @CrossOrigin(origins = "*")
 public class PedidoController {
-    @Autowired
-    private PedidoService pedidoService;
 
-    /**
-     * Criar novo pedido
-     */
+    private final PedidoService pedidoService;
+
+    // 1. Injeção via construtor
+    public PedidoController(PedidoService pedidoService) {
+        this.pedidoService = pedidoService;
+    }
+
     @PostMapping
-    public ResponseEntity<?> criarPedido(@RequestBody PedidoDTO dto) {
-        try {
-            Pedido pedido = pedidoService.criarPedido(dto);
-            return ResponseEntity.ok(pedido);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Erro interno do servidor");
-        }
-    }
-    /**
-     * Listar pedidos por cliente
-     */
-    @GetMapping("/cliente/{clienteId}")
-    public ResponseEntity<List<Pedido>> listarPorCliente(@PathVariable Long clienteId) {
-        List<Pedido> pedidos = pedidoService.listarPorCliente(clienteId);
-        return ResponseEntity.ok(pedidos);
+    public ResponseEntity<PedidoResponseDTO> criarPedido(@Valid @RequestBody PedidoRequestDTO dto) {
+        PedidoResponseDTO pedido = pedidoService.criarPedido(dto);
+
+        // Adicionando o header "Location" na resposta 201
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(pedido.getId())
+                .toUri();
+
+        return ResponseEntity.created(location).body(pedido);
     }
 
-    /**
-     * Atualizar status do pedido
-     */
-    @PutMapping("/{pedidoId}/{status}")
-    public ResponseEntity<?> atualizarStatus(@PathVariable Long pedidoId,
-                                            @PathVariable StatusPedido status) {
-        try {
-            Pedido pedido = pedidoService.atualizarStatus(pedidoId, status);
-            return ResponseEntity.ok(pedido);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro interno do servidor");
-        }
+    @GetMapping("/{id}")
+    public ResponseEntity<PedidoResponseDTO> buscarPorId(@PathVariable Long id) {
+        PedidoResponseDTO pedido = pedidoService.buscarPorId(id);
+        return ResponseEntity.ok(pedido);
     }
 
+    // 2. Endpoint de atualização de status refatorado para usar PATCH
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Void> atualizarStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateStatusDTO dto) {
+        pedidoService.atualizarStatusPedido(id, dto.getNovoStatus());
+        return ResponseEntity.ok().build(); // Retorna 200 OK sem corpo
+    }
+
+    // 3. Endpoint de cancelamento usando DELETE e retornando 204 No Content
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> cancelarPedido(@PathVariable Long id) {
+        pedidoService.cancelarPedido(id);
+        return ResponseEntity.noContent().build(); // Retorna 204 No Content
+    }
+
+    @PostMapping("/calcular")
+    public ResponseEntity<BigDecimal> calcularValorTotalPedido(@RequestBody List<ItemPedidoRequestDTO> itens) {
+        BigDecimal valorTotal = pedidoService.calcularValorTotalPedido(itens);
+        return ResponseEntity.ok(valorTotal);
+    }
 }
