@@ -1,7 +1,7 @@
 package com.deliverytech.delivery_api.repository;
 
+import com.deliverytech.delivery_api.dto.relatorios.ClienteAtivoDTO;
 import com.deliverytech.delivery_api.entity.Cliente;
-import com.deliverytech.delivery_api.projection.ClienteResumoProjection;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,7 +25,13 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
     //projection
 
-    @Query("SELECT c FROM Cliente c WHERE c.ativo = true")
-    List<ClienteResumoProjection> findResumoDeClientesAtivos();
+    @Query("""
+        SELECT new com.deliverytech.delivery_api.dto.relatorios.ClienteAtivoDTO(c.nome, COUNT(p.id))
+        FROM Pedido p JOIN p.cliente c
+        GROUP BY c.nome
+        ORDER BY COUNT(p.id) DESC
+        LIMIT 10
+    """)
+    List<ClienteAtivoDTO> findClientesMaisAtivos();
 
 }

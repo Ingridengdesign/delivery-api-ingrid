@@ -6,6 +6,7 @@ import lombok.Data;
 
 @Data
 public class UpdateStatusDTO {
+    
     @NotNull(message = "O novo status não pode ser nulo.")
-    private StatusPedido novoStatus;
+    private StatusPedido status;
 }

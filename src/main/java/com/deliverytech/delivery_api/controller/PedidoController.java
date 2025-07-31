@@ -3,8 +3,13 @@ package com.deliverytech.delivery_api.controller;
 import com.deliverytech.delivery_api.dto.ItemPedidoRequestDTO;
 import com.deliverytech.delivery_api.dto.PedidoRequestDTO;
 import com.deliverytech.delivery_api.dto.PedidoResponseDTO;
-import com.deliverytech.delivery_api.dto.UpdateStatusDTO; // Importe o novo DTO
+import com.deliverytech.delivery_api.dto.UpdateStatusDTO;
 import com.deliverytech.delivery_api.services.PedidoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,51 +22,79 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/pedidos")
 @CrossOrigin(origins = "*")
+@Tag(name = "Pedidos", description = "Endpoints para o gerenciamento de pedidos")
 public class PedidoController {
 
     private final PedidoService pedidoService;
 
-    // 1. Injeção via construtor
     public PedidoController(PedidoService pedidoService) {
         this.pedidoService = pedidoService;
     }
 
     @PostMapping
+    @Operation(summary = "Cria um novo pedido", description = "Endpoint para clientes criarem um novo pedido a partir de um restaurante e uma lista de itens.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Pedido criado com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Dados de requisição inválidos (ex: cliente inativo, produto indisponível)"),
+            @ApiResponse(responseCode = "404", description = "Cliente, restaurante ou produto não encontrado")
+    })
     public ResponseEntity<PedidoResponseDTO> criarPedido(@Valid @RequestBody PedidoRequestDTO dto) {
         PedidoResponseDTO pedido = pedidoService.criarPedido(dto);
-
-        // Adicionando o header "Location" na resposta 201
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(pedido.getId())
                 .toUri();
-
         return ResponseEntity.created(location).body(pedido);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PedidoResponseDTO> buscarPorId(@PathVariable Long id) {
+    @Operation(summary = "Busca um pedido por ID", description = "Retorna os detalhes completos de um pedido, incluindo seus itens.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Pedido encontrado"),
+            @ApiResponse(responseCode = "404", description = "Pedido não encontrado com o ID fornecido")
+    })
+    public ResponseEntity<PedidoResponseDTO> buscarPorId(
+            @Parameter(description = "ID do pedido a ser buscado", required = true, example = "1")
+            @PathVariable Long id) {
         PedidoResponseDTO pedido = pedidoService.buscarPorId(id);
         return ResponseEntity.ok(pedido);
     }
 
-    // 2. Endpoint de atualização de status refatorado para usar PATCH
     @PatchMapping("/{id}/status")
+    @Operation(summary = "Atualiza o status de um pedido", description = "Permite a transição do status de um pedido (ex: de PENDENTE para CONFIRMADO).")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Status do pedido atualizado com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Transição de status inválida"),
+            @ApiResponse(responseCode = "404", description = "Pedido não encontrado com o ID fornecido")
+    })
     public ResponseEntity<Void> atualizarStatus(
+            @Parameter(description = "ID do pedido a ter o status atualizado", required = true, example = "1")
             @PathVariable Long id,
             @Valid @RequestBody UpdateStatusDTO dto) {
-        pedidoService.atualizarStatusPedido(id, dto.getNovoStatus());
-        return ResponseEntity.ok().build(); // Retorna 200 OK sem corpo
+        pedidoService.atualizarStatusPedido(id, dto.getStatus());
+        return ResponseEntity.ok().build();
     }
 
-    // 3. Endpoint de cancelamento usando DELETE e retornando 204 No Content
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> cancelarPedido(@PathVariable Long id) {
+    @Operation(summary = "Cancela um pedido", description = "Muda o status de um pedido para CANCELADO, se a regra de negócio permitir.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Pedido cancelado com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Pedido não pode ser cancelado no status atual"),
+            @ApiResponse(responseCode = "404", description = "Pedido não encontrado com o ID fornecido")
+    })
+    public ResponseEntity<Void> cancelarPedido(
+            @Parameter(description = "ID do pedido a ser cancelado", required = true, example = "1")
+            @PathVariable Long id) {
         pedidoService.cancelarPedido(id);
-        return ResponseEntity.noContent().build(); // Retorna 204 No Content
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/calcular")
+    @Operation(summary = "Calcula o total de um pedido sem salvar", description = "Recebe uma lista de itens e retorna o valor total calculado, útil para simulações no carrinho de compras.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cálculo realizado com sucesso"),
+            @ApiResponse(responseCode = "404", description = "Produto não encontrado na lista de itens")
+    })
     public ResponseEntity<BigDecimal> calcularValorTotalPedido(@RequestBody List<ItemPedidoRequestDTO> itens) {
         BigDecimal valorTotal = pedidoService.calcularValorTotalPedido(itens);
         return ResponseEntity.ok(valorTotal);
