@@ -5,6 +5,7 @@ import com.deliverytech.delivery_api.dto.ProdutoResponseDTO;
 import com.deliverytech.delivery_api.entity.Produto;
 import com.deliverytech.delivery_api.entity.Restaurante;
 import com.deliverytech.delivery_api.exception.BusinessException;
+import com.deliverytech.delivery_api.exception.EntityNotFoundException;
 import com.deliverytech.delivery_api.repository.ProdutoRepository;
 import com.deliverytech.delivery_api.repository.RestauranteRepository;
 import com.deliverytech.delivery_api.services.ProdutoService;
@@ -15,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @Transactional
@@ -49,37 +49,28 @@ public class ProdutoServiceImpl implements ProdutoService {
         return modelMapper.map(produto, ProdutoResponseDTO.class);
     }
 
-    @Override
-    public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO dto) {
-        // Buscar produto existente
-        Produto produtoExistente = produtoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Produto não encontrado: " + id));
-        Optional<Restaurante> restaurante = restauranteRepository.findById(dto.getRestauranteId());
-        // Validar dados do produto
-        if (dto.getNome() == null || dto.getNome().isEmpty()) {
-            throw new IllegalArgumentException("Nome do produto é obrigatório");
-        }
-        if (dto.getDescricao() == null || dto.getDescricao().isEmpty()) {
-            throw new IllegalArgumentException("Descrição do produto é obrigatória");
-        }
-        if (dto.getPreco() == null || dto.getPreco().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Preço do produto deve ser maior que zero");
-        }
-        if (dto.getCategoria() == null || dto.getCategoria().isEmpty()) {
-            throw new IllegalArgumentException("Categoria do produto é obrigatória");
-        }
-        // Atualizar dados do produto
-        produtoExistente.setNome(dto.getNome());
-        produtoExistente.setDescricao(dto.getDescricao());
-        produtoExistente.setPreco(dto.getPreco());
-        produtoExistente.setCategoria(dto.getCategoria());
-        produtoExistente.setDisponivel(dto.getDisponivel());
-        produtoExistente.setRestaurante(restaurante.get());
-        // Salvar produto atualizado
-        Produto produtoAtualizado = produtoRepository.save(produtoExistente);
-        // Retornar DTO de resposta
-        return modelMapper.map(produtoAtualizado, ProdutoResponseDTO.class);
-    }
+    // Em ProdutoServiceImpl.java - VERSÃO CORRIGIDA
+@Override
+public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO dto) {
+    // Garante que o produto que se deseja atualizar existe
+    Produto produtoExistente = produtoRepository.findById(id)
+            .orElseThrow(() -> new EntityNotFoundException("Produto não encontrado com o ID: " + id));
+
+    // Garante que o restaurante ao qual se deseja associar o produto existe
+    Restaurante restaurante = restauranteRepository.findById(dto.getRestauranteId())
+            .orElseThrow(() -> new EntityNotFoundException("Restaurante não encontrado com o ID: " + dto.getRestauranteId()));
+
+    // Usa ModelMapper para atualizar os campos do DTO
+    modelMapper.map(dto, produtoExistente);
+    
+    // Associa a entidade completa do restaurante
+    produtoExistente.setRestaurante(restaurante);
+
+    // A disponibilidade (produtoExistente.isDisponivel()) NÃO é alterada aqui.
+    
+    Produto produtoAtualizado = produtoRepository.save(produtoExistente);
+    return modelMapper.map(produtoAtualizado, ProdutoResponseDTO.class);
+}
 
     @Override
     public ProdutoResponseDTO ativarDesativarProduto(Long id) {

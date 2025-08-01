@@ -3,10 +3,11 @@ package com.deliverytech.delivery_api.services.impl;
 import com.deliverytech.delivery_api.dto.ClienteRequestDTO;
 import com.deliverytech.delivery_api.dto.ClienteResponseDTO;
 import com.deliverytech.delivery_api.entity.Cliente;
-import com.deliverytech.delivery_api.exception.BusinessException;
+import com.deliverytech.delivery_api.exception.ConflictException;
+import com.deliverytech.delivery_api.exception.EntityNotFoundException;
 import com.deliverytech.delivery_api.repository.ClienteRepository;
 import com.deliverytech.delivery_api.services.ClienteService;
-import jakarta.persistence.EntityNotFoundException; // Usando a exceção padrão do JPA
+
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,10 +31,10 @@ public class ClienteServiceImpl implements ClienteService {
 
     @Override
     public ClienteResponseDTO cadastrar(ClienteRequestDTO dto) {
-        // A exceção para regra de negócio permanece BusinessException.
+        
         if (clienteRepository.existsByEmail(dto.getEmail())) {
-            throw new BusinessException("Email já cadastrado: " + dto.getEmail());
-        }
+        throw new ConflictException("Já existe um cliente cadastrado com o e-mail: " + dto.getEmail());
+    }
 
         Cliente cliente = modelMapper.map(dto, Cliente.class);
         cliente.setAtivo(true); // Regra de negócio: todo novo cliente é ativo.
@@ -48,8 +49,6 @@ public class ClienteServiceImpl implements ClienteService {
         Cliente clienteExistente = clienteRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cliente não encontrado com o ID: " + id));
 
-        // ModelMapper atualiza a entidade existente com os dados do DTO.
-        // É mais limpo e menos propenso a erros do que fazer sets manuais.
         modelMapper.map(dto, clienteExistente);
 
         Cliente clienteAtualizado = clienteRepository.save(clienteExistente);

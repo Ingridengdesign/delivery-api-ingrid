@@ -30,42 +30,45 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
+    // Em GlobalExceptionHandler.java
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiErrorDTO> handleBusinessException(BusinessException ex, HttpServletRequest request) {
-        ApiErrorDTO error = new ApiErrorDTO(
-                LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST.value(),
-                "Requisição Inválida",
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+
+    HttpStatus status = HttpStatus.UNPROCESSABLE_ENTITY;
+
+    ApiErrorDTO error = new ApiErrorDTO(
+            LocalDateTime.now(),
+            status.value(),
+            "Regra de Negócio Violada", 
+            ex.getMessage(),
+            request.getRequestURI()
+    );
+    return ResponseEntity.status(status).body(error);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiValidationErrorDTO> handleValidationException(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        // Transforma os erros de campo em uma lista estruturada
+
         List<ApiFieldError> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(fieldError -> new ApiFieldError(fieldError.getField(), fieldError.getDefaultMessage()))
                 .collect(Collectors.toList());
 
-        // Cria a resposta de erro de validação com a lista de erros
         ApiValidationErrorDTO errorResponse = new ApiValidationErrorDTO(
                 LocalDateTime.now(),
                 HttpStatus.BAD_REQUEST.value(),
                 "Erro de Validação",
                 "Um ou mais campos estão inválidos.",
                 request.getRequestURI(),
-                errors // <-- A grande melhoria está aqui!
+                errors 
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
-    // Handler genérico para qualquer outra exceção não tratada
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorDTO> handleGenericException(Exception ex, HttpServletRequest request) {
-        // É uma boa prática logar essa exceção, pois ela não era esperada
-        // log.error("Ocorreu um erro inesperado: ", ex);
+
         ApiErrorDTO error = new ApiErrorDTO(
                 LocalDateTime.now(),
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
@@ -75,4 +78,16 @@ public class GlobalExceptionHandler {
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiErrorDTO> handleConflict(ConflictException ex, HttpServletRequest request) {
+    ApiErrorDTO error = new ApiErrorDTO(
+            LocalDateTime.now(),
+            HttpStatus.CONFLICT.value(),
+            "Conflito de Dados",
+            ex.getMessage(),
+            request.getRequestURI()
+    );
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+}
 }

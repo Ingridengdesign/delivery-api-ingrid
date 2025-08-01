@@ -1,31 +1,44 @@
 package com.deliverytech.delivery_api.dto;
 
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.*;
 import lombok.Data;
 import java.math.BigDecimal;
+
+import com.deliverytech.delivery_api.validation.anotations.ValidCEP;
+import com.deliverytech.delivery_api.validation.anotations.ValidCategoria;
+import com.deliverytech.delivery_api.validation.anotations.ValidHorarioFuncionamento;
+import com.deliverytech.delivery_api.validation.anotations.ValidTelefone;
 
 @Data
 public class RestauranteRequestDTO {
 
-    @NotNull(message = "O nome do restaurante é obrigatório")
+    @NotBlank(message = "O nome é obrigatório")
+    @Size(min = 2, max = 100, message = "O nome deve ter entre 2 e 100 caracteres")
     private String nome;
-
-    @NotNull(message = "A categoria do restaurante é obrigatória")
+    
+    @ValidCategoria(message = "Categoria inválida")
     private String categoria;
 
-    @NotNull(message = "O endereço do restaurante é obrigatório")
-    private String endereco;
-
-    @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "O telefone deve ser um número válido com 10 a 15 dígitos, podendo iniciar com '+'")
+    @ValidTelefone(message = "O formato do telefone é inválido")
     private String telefone;
 
-    @NotNull(message = "A taxa de entrega do restaurante é obrigatória")
+    @NotNull(message = "A taxa de entrega é obrigatória")
+    @PositiveOrZero(message = "A taxa de entrega deve ser um valor positivo ou zero")
     private BigDecimal taxaEntrega;
 
-    private BigDecimal avaliacao;
+    @NotNull(message = "O tempo de entrega é obrigatório")
+    @Min(value = 10, message = "O tempo de entrega mínimo é de 10 minutos")
+    @Max(value = 120, message = "O tempo de entrega máximo é de 120 minutos")
+    private Integer tempoDeEntregaEmMinutos;
+    
+    @NotBlank(message = "O endereço é obrigatório")
+    private String endereco;
 
-    @NotNull(message = "O status do restaurante é obrigatório")
-    private Boolean ativo = true;
+    @NotBlank(message = "O CEP é obrigatório")
+    @ValidCEP 
+    private String cep;
 
+    @NotBlank(message = "O horário de funcionamento é obrigatório")
+    @ValidHorarioFuncionamento(message = "Formato do horário de funcionamento inválido. Use HH:MM-HH:MM")
+    private String horarioFuncionamento;
 }
