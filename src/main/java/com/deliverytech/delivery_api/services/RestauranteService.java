@@ -39,4 +39,5 @@ public interface RestauranteService {
     List<RestauranteResponseDTO> listarTop5PorNome();
 
     List<RelatorioVendas> relatorioVendasPorRestaurante();
+
 }

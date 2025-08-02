@@ -12,12 +12,12 @@ public class ModelMapperConfig {
     public ModelMapper modelMapper() {
         ModelMapper modelMapper = new ModelMapper();
 
-        
         modelMapper.getConfiguration()
-                .setMatchingStrategy(MatchingStrategies.STRICT) 
-                .setPropertyCondition(context ->
-                        !context.getSourceType().equals(org.hibernate.collection.spi.PersistentBag.class));
+                .setMatchingStrategy(MatchingStrategies.STRICT)            
+                .setPreferNestedProperties(false)
+                .setSkipNullEnabled(true)
+                .setAmbiguityIgnored(true);
 
         return modelMapper;
     }
-}  
+}

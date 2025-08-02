@@ -4,6 +4,7 @@ import com.deliverytech.delivery_api.dto.ItemPedidoRequestDTO;
 import com.deliverytech.delivery_api.dto.PedidoRequestDTO;
 import com.deliverytech.delivery_api.dto.PedidoResponseDTO;
 import com.deliverytech.delivery_api.dto.UpdateStatusDTO;
+import com.deliverytech.delivery_api.security.SecurityUtils;
 import com.deliverytech.delivery_api.services.PedidoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -26,12 +28,15 @@ import java.util.List;
 public class PedidoController {
 
     private final PedidoService pedidoService;
+    private final SecurityUtils securityUtils;
 
-    public PedidoController(PedidoService pedidoService) {
+    public PedidoController(PedidoService pedidoService, SecurityUtils securityUtils) {
         this.pedidoService = pedidoService;
+        this.securityUtils = securityUtils;
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('CLIENTE')")
     @Operation(summary = "Cria um novo pedido", description = "Endpoint para clientes criarem um novo pedido a partir de um restaurante e uma lista de itens.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Pedido criado com sucesso"),
@@ -98,5 +103,22 @@ public class PedidoController {
     public ResponseEntity<BigDecimal> calcularValorTotalPedido(@RequestBody List<ItemPedidoRequestDTO> itens) {
         BigDecimal valorTotal = pedidoService.calcularValorTotalPedido(itens);
         return ResponseEntity.ok(valorTotal);
+    }
+
+    // --- NOVO ENDPOINT ADICIONADO ---
+    @GetMapping("/meus")
+    @PreAuthorize("hasRole('CLIENTE')") // Apenas usuários com a role CLIENTE podem acessar
+    @Operation(summary = "Lista os pedidos do cliente autenticado", description = "Retorna o histórico de pedidos do usuário que está fazendo a requisição.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Listagem de pedidos realizada com sucesso"),
+            @ApiResponse(responseCode = "403", description = "Acesso negado (não é um cliente)")
+    })
+    public ResponseEntity<List<PedidoResponseDTO>> listarMeusPedidos() {
+        // Usa o SecurityUtils para pegar o ID do usuário logado
+        Long clienteId = securityUtils.getCurrentUserId();
+        
+        // Reutiliza o método de serviço que já existe
+        List<PedidoResponseDTO> pedidos = pedidoService.listarPedidosPorCliente(clienteId);
+        return ResponseEntity.ok(pedidos);
     }
 }

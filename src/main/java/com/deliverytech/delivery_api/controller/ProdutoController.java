@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -30,6 +31,7 @@ public class ProdutoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'RESTAURANTE')")
     @Operation(summary = "Cadastra um novo produto", description = "Cria um novo produto associado a um restaurante.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Produto criado com sucesso"),
@@ -58,6 +60,7 @@ public class ProdutoController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or @authService.isProdutoOwner(#id)")
     @Operation(summary = "Atualiza os dados de um produto")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Produto atualizado com sucesso"),
@@ -72,6 +75,7 @@ public class ProdutoController {
     }
 
     @PatchMapping("/{id}/disponibilidade")
+    @PreAuthorize("hasRole('ADMIN') or @authService.isProdutoOwner(#id)")
     @Operation(summary = "Altera a disponibilidade de um produto", description = "Altera o status de um produto (de disponível para indisponível, ou vice-versa).")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Status de disponibilidade alterado com sucesso"),
@@ -103,5 +107,21 @@ public class ProdutoController {
         }
         
         return ResponseEntity.ok(produtoService.buscarTodosProdutos());
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or @authService.isProdutoOwner(#id)")
+    @Operation(summary = "Remove um produto", description = "Remove um produto permanentemente do sistema. Requer permissão de ADMIN ou ser o dono do restaurante ao qual o produto pertence.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Produto removido com sucesso"),
+            @ApiResponse(responseCode = "403", description = "Acesso negado. Você não tem permissão para remover este produto."),
+            @ApiResponse(responseCode = "404", description = "Produto não encontrado com o ID fornecido")
+    })
+    public ResponseEntity<Void> remover(
+            @Parameter(description = "ID do produto a ser removido", required = true, example = "1")
+            @PathVariable Long id) {
+        produtoService.remover(id);
+        // O status 204 No Content é o padrão para uma operação DELETE bem-sucedida
+        return ResponseEntity.noContent().build();
     }
 }

@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -40,6 +41,7 @@ public class RestauranteController {
     
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'RESTAURANTE')")
     @Operation(summary = "Cadastra um novo restaurante")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Restaurante criado com sucesso"),
@@ -69,6 +71,7 @@ public class RestauranteController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or (hasRole('RESTAURANTE') and @authService.isRestauranteOwner(#id))")
     @Operation(summary = "Atualiza os dados de um restaurante")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Restaurante atualizado com sucesso"),
@@ -122,7 +125,6 @@ public class RestauranteController {
         return ResponseEntity.ok(produtos);
     }
 
-    // --- Endpoints Específicos / Relatórios (Mantidos para clareza) ---
 
     @GetMapping("/taxa-entrega")
     @Operation(summary = "Busca restaurantes por taxa de entrega máxima")

@@ -11,7 +11,6 @@ import com.deliverytech.delivery_api.repository.RestauranteRepository;
 import com.deliverytech.delivery_api.services.ProdutoService;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -20,70 +19,69 @@ import java.util.List;
 @Service
 @Transactional
 public class ProdutoServiceImpl implements ProdutoService {
-    @Autowired
-    private ProdutoRepository produtoRepository;
 
-    @Autowired
-    private RestauranteRepository restauranteRepository;
+    private final ProdutoRepository produtoRepository;
+    private final RestauranteRepository restauranteRepository;
+    private final ModelMapper modelMapper;; 
 
-    @Autowired
-    private ModelMapper modelMapper;
+    public ProdutoServiceImpl(ProdutoRepository produtoRepository, RestauranteRepository restauranteRepository, ModelMapper modelMapper) {
+        this.produtoRepository = produtoRepository;
+        this.restauranteRepository = restauranteRepository;
+        this.modelMapper = modelMapper;
+    }
 
     @Override
     public ProdutoResponseDTO cadastrar(ProdutoRequestDTO dto) {
-        // Converter DTO para entidade
+        Restaurante restaurante = restauranteRepository.findById(dto.getRestauranteId())
+            .orElseThrow(() -> new EntityNotFoundException("Restaurante não encontrado com o ID: " + dto.getRestauranteId()));
+        
         Produto produto = modelMapper.map(dto, Produto.class);
-        produto.setRestaurante(restauranteRepository.findById(dto.getRestauranteId()).get());
-        // Salvar cliente
+        produto.setRestaurante(restaurante);
+        produto.setDisponivel(true);
+        
         Produto produtoSalvo = produtoRepository.save(produto);
-        // Retornar DTO de resposta
         return modelMapper.map(produtoSalvo, ProdutoResponseDTO.class);
     }
 
     @Override
     public ProdutoResponseDTO buscarPorId(Long id) {
-        // Buscar produto por ID
         Produto produto = produtoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Produto não encontrado: " + id));
-        // Converter entidade para DTO
+                .orElseThrow(() -> new EntityNotFoundException("Produto não encontrado: " + id));
         return modelMapper.map(produto, ProdutoResponseDTO.class);
     }
 
-    // Em ProdutoServiceImpl.java - VERSÃO CORRIGIDA
-@Override
-public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO dto) {
-    // Garante que o produto que se deseja atualizar existe
-    Produto produtoExistente = produtoRepository.findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("Produto não encontrado com o ID: " + id));
+    @Override
+    public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO dto) {
+        Produto produtoExistente = produtoRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Produto não encontrado com o ID: " + id));
 
-    // Garante que o restaurante ao qual se deseja associar o produto existe
-    Restaurante restaurante = restauranteRepository.findById(dto.getRestauranteId())
-            .orElseThrow(() -> new EntityNotFoundException("Restaurante não encontrado com o ID: " + dto.getRestauranteId()));
+        Restaurante restaurante = restauranteRepository.findById(dto.getRestauranteId())
+                .orElseThrow(() -> new EntityNotFoundException("Restaurante não encontrado com o ID: " + dto.getRestauranteId()));
 
-    // Usa ModelMapper para atualizar os campos do DTO
-    modelMapper.map(dto, produtoExistente);
-    
-    // Associa a entidade completa do restaurante
-    produtoExistente.setRestaurante(restaurante);
+        modelMapper.map(dto, produtoExistente);
+        produtoExistente.setRestaurante(restaurante);
 
-    // A disponibilidade (produtoExistente.isDisponivel()) NÃO é alterada aqui.
-    
-    Produto produtoAtualizado = produtoRepository.save(produtoExistente);
-    return modelMapper.map(produtoAtualizado, ProdutoResponseDTO.class);
-}
+        Produto produtoAtualizado = produtoRepository.save(produtoExistente);
+        return modelMapper.map(produtoAtualizado, ProdutoResponseDTO.class);
+    }
 
     @Override
     public ProdutoResponseDTO ativarDesativarProduto(Long id) {
-        // Buscar produto existente
         Produto produto = produtoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Produto não encontrado: " + id));
-        // Inverter disponibilidade do produto
+                .orElseThrow(() -> new EntityNotFoundException("Produto não encontrado: " + id));
         produto.setDisponivel(!produto.getDisponivel());
-        // Salvar produto atualizado
         Produto produtoAtualizado = produtoRepository.save(produto);
-        // Retornar DTO de resposta
         return modelMapper.map(produtoAtualizado, ProdutoResponseDTO.class);
     }
+
+    @Override
+    public void remover(Long id) {
+        if (!produtoRepository.existsById(id)) {
+            throw new EntityNotFoundException("Produto não encontrado com o ID: " + id);
+        }
+        produtoRepository.deleteById(id);
+    }
+
 
     @Override
     public ProdutoResponseDTO buscarPorNome(String nome) {
@@ -165,4 +163,5 @@ public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO dto) {
                 .map(produto -> modelMapper.map(produto, ProdutoResponseDTO.class))
                 .toList();
     }
+
 }
