@@ -16,7 +16,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("DeliveryTech API")
                         .version("v1")
-                        .description("API para o sistema de delivery da startup DeliveryTech. Esta API gerencia clientes, restaurantes, produtos e pedidos.")
+                        .description("API para o sistema de delivery da startup DeliveryTech. Esta API gerencia clientes, restaurantes, produtos e pedidos. - projeto ficcional para estudo e aprendizado.")
                         .contact(new Contact()
                                 .name("Suporte DeliveryTech")
                                 .email("suporte@deliverytech.com"))
