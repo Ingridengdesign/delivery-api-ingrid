@@ -13,7 +13,10 @@ public class ModelMapperConfig {
         ModelMapper modelMapper = new ModelMapper();
 
         modelMapper.getConfiguration()
-                .setMatchingStrategy(MatchingStrategies.STRICT)            
+                // Ensures that only fields with the exact same name are mapped
+                .setMatchingStrategy(MatchingStrategies.STRICT)
+                
+                // Crucial configurations for compatibility with Java Records and Hibernate's special collections
                 .setPreferNestedProperties(false)
                 .setSkipNullEnabled(true)
                 .setAmbiguityIgnored(true);

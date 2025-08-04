@@ -1,6 +1,5 @@
 package com.deliverytech.delivery_api.services;
 
-import com.deliverytech.delivery_api.entity.Produto;
 import com.deliverytech.delivery_api.entity.Restaurante;
 import com.deliverytech.delivery_api.entity.Usuario;
 import com.deliverytech.delivery_api.repository.ProdutoRepository;

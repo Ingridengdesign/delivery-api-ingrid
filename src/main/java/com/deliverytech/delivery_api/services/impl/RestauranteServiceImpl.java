@@ -4,12 +4,12 @@ import com.deliverytech.delivery_api.dto.PagedResponseDTO;
 import com.deliverytech.delivery_api.dto.RestauranteRequestDTO;
 import com.deliverytech.delivery_api.dto.RestauranteResponseDTO;
 import com.deliverytech.delivery_api.entity.Restaurante;
-import com.deliverytech.delivery_api.entity.Usuario;
+
 import com.deliverytech.delivery_api.exception.BusinessException;
 import com.deliverytech.delivery_api.exception.EntityNotFoundException;
 import com.deliverytech.delivery_api.projection.RelatorioVendas;
 import com.deliverytech.delivery_api.repository.RestauranteRepository;
-import com.deliverytech.delivery_api.security.SecurityUtils;
+
 import com.deliverytech.delivery_api.services.RestauranteService;
 
 import org.modelmapper.ModelMapper;

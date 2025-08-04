@@ -25,35 +25,34 @@ public class UsuarioServiceImpl implements UsuarioService {
         this.modelMapper = modelMapper;
     }
 
+
     @Override
     public UserResponseDTO registrar(RegisterRequestDTO dto) {
-        // 1. Valida se o e-mail já existe
-        if (usuarioRepository.findByEmail(dto.email()).isPresent()) {
+
+       if (dto == null || dto.getEmail() == null || dto.getEmail().isBlank()) {
+        throw new BusinessException("Dados de registro inválidos.");
+       }
+
+        if (usuarioRepository.findByEmail(dto.getEmail()).isPresent()) {
             throw new ConflictException("Este e-mail já está em uso.");
         }
 
-        // 2. Cria a entidade Usuario
         Usuario novoUsuario = new Usuario();
-        novoUsuario.setNome(dto.nome());
-        novoUsuario.setEmail(dto.email());
-        novoUsuario.setSenha(passwordEncoder.encode(dto.senha()));
-        novoUsuario.setRole(dto.role());
-        // Os valores padrão (ativo=true, dataCriacao=now()) já são definidos na entidade
+        novoUsuario.setNome(dto.getNome());
+        novoUsuario.setEmail(dto.getEmail());
+        novoUsuario.setSenha(passwordEncoder.encode(dto.getSenha()));
+        novoUsuario.setRole(dto.getRole());
 
-        // 3. Lógica condicional para restauranteId
-        if (dto.role() == Role.RESTAURANTE) {
-            if (dto.restauranteId() == null) {
-                // Lança um erro de regra de negócio
+        if (dto.getRole() == Role.RESTAURANTE) {
+            if (dto.getRestauranteId() == null) {
                 throw new BusinessException("O ID do restaurante é obrigatório para usuários do tipo RESTAURANTE.");
             }
-            // Aqui você poderia adicionar uma verificação se o restaurante existe
-            novoUsuario.setRestauranteId(dto.restauranteId());
+            novoUsuario.setRestauranteId(dto.getRestauranteId());
         }
 
-        // 4. Salva o novo usuário no banco
         Usuario usuarioSalvo = usuarioRepository.save(novoUsuario);
 
-        // 5. Mapeia a entidade salva para o DTO de resposta e retorna
+
         return this.modelMapper.map(usuarioSalvo, UserResponseDTO.class);
     }
 }

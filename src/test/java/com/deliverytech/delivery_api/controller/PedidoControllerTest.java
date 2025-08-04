@@ -18,6 +18,9 @@ import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import org.springframework.security.test.context.support.WithMockUser; 
+
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -31,6 +34,7 @@ public class PedidoControllerTest {
 
     @Test
     @Sql("/data-test.sql") 
+    @WithMockUser(username = "cliente.teste@email.com", roles = {"CLIENTE"})
     void criarPedido_ComDadosValidos_DeveRetornarStatus201EValorCalculado() throws Exception {
         // Arrange
         ItemPedidoRequestDTO item1 = new ItemPedidoRequestDTO();
